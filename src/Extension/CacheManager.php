@@ -120,8 +120,16 @@ final class CacheManager extends AbstractManager implements
 
         if ($withoutCache) {
             $adapter = new NullAdapter();
+        } elseif (null === $adapterAlias || 'Filesystem' === $adapterAlias) {
+            // The Filesystem adapter is the default (see OptionDefinition::
+            // DEFAULT_CACHE_ADAPTER), so the alias is never null here and the
+            // configured directory/lifetime were silently ignored: the
+            // string went to Cache, which built a FilesystemAdapter with
+            // no arguments (Symfony defaults, lifetime 0). Build it here
+            // with the configured cache directory and TTL instead (#265).
+            $adapter = new FilesystemAdapter('paths', $defaultLifetime, $cacheDir);
         } else {
-            $adapter = $adapterAlias ?? new FilesystemAdapter('paths', $defaultLifetime, $cacheDir);
+            $adapter = $adapterAlias;
         }
         self::$cache = new Cache($adapter);
 
