@@ -83,6 +83,7 @@ jobs:
         run: |
           composer bin console-highlighter update
           composer bin cpu-detector update
+          composer bin sarif update
           composer bin sf-stopwatch update
 
       -   # https://github.com/llaville/box-manifest
