@@ -81,7 +81,9 @@ jobs:
       -   # https://github.com/bamarni/composer-bin-plugin
         name: Install Optional dependencies
         run: |
-          composer bin all update
+          composer bin console-highlighter update
+          composer bin cpu-detector update
+          composer bin sf-stopwatch update
 
       -   # https://github.com/llaville/box-manifest
         name: Download BOX Manifest Artifact
