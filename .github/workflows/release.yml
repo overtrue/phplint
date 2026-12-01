@@ -78,6 +78,11 @@ jobs:
         with:
           composer-options: ${{ inputs.composer-options }}
 
+      -   # https://github.com/bamarni/composer-bin-plugin
+        name: Install Optional dependencies
+        run: |
+          composer bin all update
+
       -   # https://github.com/llaville/box-manifest
         name: Download BOX Manifest Artifact
         env:
