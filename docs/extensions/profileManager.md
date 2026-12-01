@@ -13,15 +13,14 @@ Supported values are:
 > [!CAUTION]
 > The `profile_manager` extension/plugin is allowed/loaded only :
 >
-> - on two modes (`PLINT_MODE`) : `develop` or `profile`,
-> - when `legacy` mode is on with verbose level >= 1
+> - on four modes (`PLINT_MODE`) : `off`, legacy`, develop`, `profile`
 > - when the frontend (`PLINT_FRONTEND`) is interactive (TRUE on default `cli` PHP SAPI).
  
 You should consider to enable it explicitly in other cases :
 
 ```shell
-PLINT_FRONTEND=cli PLINT_ALLOW_PLUGINS=profile_manager phplint lint -x profile_manager /path/to/source/code -e ci --profile auto
-PLINT_FRONTEND=cli PLINT_ALLOW_PLUGINS=profile_manager PLINT_DEFAULT_PLUGINS=profile_manager phplint lint /path/to/source/code -e ci --profile auto
+PLINT_FRONTEND=cli PLINT_ALLOW_PLUGINS=profile_manager phplint lint -x profile_manager /path/to/source/code -e ci
+PLINT_FRONTEND=cli PLINT_ALLOW_PLUGINS=profile_manager PLINT_DEFAULT_PLUGINS=profile_manager phplint lint /path/to/source/code -e ci
 ```
 
 ## Default profiler display
@@ -31,3 +30,10 @@ With `--profile auto` flag :
 Here is preview of what it will look like :
 
 ![Standard Profiler](../assets/profiler-standard.png)
+
+> [!TIP]
+> You can filter profiling results by category
+>
+> Categories available are : `time`, `memory`, `cache`
+>
+> For example: `--profile cache`

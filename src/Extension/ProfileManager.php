@@ -193,17 +193,27 @@ final class ProfileManager extends AbstractManager implements
 
         $runner = $application->getRunner();
 
-        $this->whenProfiled = $runner::hasMode(ModeEnum::PROFILE) ? 'auto' : 'never';
-
-        if ($this->whenProfiled === 'auto') {
-            $this->stopwatch = $application->getProfiler();
-
-            $this->whenProfiled = $input->hasOption(OptionDefinition::PROFILE)
-                ? $input->getOption(OptionDefinition::PROFILE) ?? 'auto'
-                : 'never'
-            ;
+        if ($input->hasParameterOption('--' . OptionDefinition::PROFILE, onlyParams: true)) {
+            $when = $input->getParameterOption('--' . OptionDefinition::PROFILE, onlyParams: true) ?? 'auto';
+        } else {
+            $when = 'auto';
         }
 
-        return ('never' !== $this->whenProfiled);
+        // checks that the PHPLint mode is known
+        $this->whenProfiled = match (true) {
+            $runner::hasMode(ModeEnum::OFF),
+            $runner::hasMode(ModeEnum::DEVELOP),
+            $runner::hasMode(ModeEnum::DIAGNOSE),
+            $runner::hasMode(ModeEnum::LEGACY),
+            $runner::hasMode(ModeEnum::PROFILE) => $when,
+            default => 'never',
+        };
+
+        if ('never' === $this->whenProfiled) {
+            return false;
+        }
+
+        $this->stopwatch = $application->getProfiler();
+        return true;
     }
 }
