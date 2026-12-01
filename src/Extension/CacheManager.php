@@ -14,6 +14,7 @@ declare(strict_types=1);
 namespace Overtrue\PHPLint\Extension;
 
 use Overtrue\PHPLint\Cache;
+use Overtrue\PHPLint\ChainAdapter;
 use Overtrue\PHPLint\Configuration\OptionDefinition;
 use Overtrue\PHPLint\Console\ApplicationInterface;
 use Overtrue\PHPLint\Console\SectionEnum;
@@ -21,8 +22,14 @@ use Overtrue\PHPLint\Event\AfterCheckingEvent;
 use Overtrue\PHPLint\Event\Events;
 use Overtrue\PHPLint\Metadata\ConfigurationSettings;
 use Overtrue\PHPLint\Metadata\MetadataCollection;
-use Symfony\Component\Cache\Adapter\FilesystemAdapter;
+
+use Psr\Cache\InvalidArgumentException;
+use Ramsey\Uuid\Uuid;
+use Ramsey\Uuid\UuidFactory;
+
+use Symfony\Component\Cache\Adapter\ApcuAdapter;
 use Symfony\Component\Cache\Adapter\NullAdapter;
+use Symfony\Component\Cache\Exception\CacheException;
 use Symfony\Component\Console\ConsoleEvents;
 use Symfony\Component\Console\Event\ConsoleCommandEvent;
 use Symfony\Component\Console\Event\ConsoleEvent;
@@ -30,9 +37,17 @@ use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
-use function get_class;
-use function is_object;
+use LogicException;
+
+use function in_array;
+use function intval;
 use function json_decode;
+use function json_encode;
+use function sprintf;
+use function trim;
+use function ucfirst;
+
+use const JSON_UNESCAPED_SLASHES;
 
 /**
  * @author Laurent Laville
@@ -98,6 +113,10 @@ final class CacheManager extends AbstractManager implements
         ]);
     }
 
+    /**
+     * @throws InvalidArgumentException
+     * @throws CacheException
+     */
     public function initialize(ConsoleCommandEvent $event): void
     {
         $this->describeEvent($event);
@@ -110,25 +129,67 @@ final class CacheManager extends AbstractManager implements
         $settings = json_decode($metadata->describe('value'), true);
 
         $withoutCache = $settings[OptionDefinition::NO_CACHE];
-        $defaultLifetime = $settings[OptionDefinition::CACHE_TTL];
+        $defaultLifetime = intval($settings[OptionDefinition::CACHE_TTL]);
         $cacheDir = $settings[OptionDefinition::CACHE_DIR];
-        $adapterAlias = $settings[OptionDefinition::CACHE_ADAPTER];
+        $adapterCandidates = $settings[OptionDefinition::CACHE_ADAPTER];
 
-        if (!$withoutCache && $adapterAlias === 'never') {
+        $adapters = [];
+
+        if (!$withoutCache && in_array('never', $adapterCandidates)) {
             $withoutCache = true;
+            $adapters[] = new NullAdapter();
         }
 
-        if ($withoutCache) {
-            $adapter = new NullAdapter();
+        $application = $event->getCommand()->getApplication();
+
+        if ($application instanceof ApplicationInterface) {
+            $runner = $application->getRunner();
+            $envConfig = $runner::getEnvConfig();
+
+            $factory = new UuidFactory();
+            $uuid = $factory->uuid5(Uuid::NAMESPACE_DNS, $envConfig->getUser());
+            $namespace = $uuid->toString();
         } else {
-            $adapter = $adapterAlias ?? new FilesystemAdapter('paths', $defaultLifetime, $cacheDir);
+            $namespace = '';
         }
-        self::$cache = new Cache($adapter);
+
+        if (!$withoutCache) {
+            // Level 1 (L1) cache : local memory
+            $adapters[] = new ApcuAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime);
+
+            // Level 2 (L2) cache : other adapters less responsive than memory (the fastest)
+            foreach ($adapterCandidates as $adapterCandidate) {
+                if (str_contains($adapterCandidate, '\\')) {
+                    // should be a user class adapter
+                    $cachePoolAdapter = $adapterCandidate;
+                    if (!class_exists($cachePoolAdapter, true)) {
+                        throw new LogicException(sprintf('Unable to load class "%s"', $cachePoolAdapter));
+                    }
+                    $adapters[] = new $cachePoolAdapter($defaultLifetime);
+                    continue;
+                }
+
+                $adapterCandidate = ucfirst(trim($adapterCandidate));
+                // should be alias for standard Symfony Cache Adapters
+                $cachePoolAdapter = 'Symfony\\Component\\Cache\\Adapter\\' . $adapterCandidate . 'Adapter';
+                if (!class_exists($cachePoolAdapter, true)) {
+                    throw new LogicException(sprintf('Unable to load class "%s"', $cachePoolAdapter));
+                }
+
+                $adapters[] = match ($adapterCandidate) {
+                    'Filesystem' => new $cachePoolAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime, directory: $cacheDir),
+                    default => new $cachePoolAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime),
+                };
+            }
+        }
+        // @link https://symfony.com/doc/current/cache.html#creating-a-cache-chain
+        $chainAdapter = (new ChainAdapter($adapters, $defaultLifetime))->withSubNamespace($namespace);
+        self::$cache = new Cache($chainAdapter);
 
         $message = sprintf(
             '<comment>%s</comment> %s',
-            'The "Cache" was initialized with following adapter"',
-            ': {adapter}'
+            'The "Cache" was initialized with following adapters"',
+            ': {adapters}'
         );
 
         $this->logger->notice(
@@ -136,7 +197,7 @@ final class CacheManager extends AbstractManager implements
             [
                 '__section__' => SectionEnum::PLUGIN->label(),
                 '__style__' => SectionEnum::PLUGIN->value,
-                'adapter' => is_object($adapter) ? get_class($adapter) : $adapter
+                'adapters' => json_encode($chainAdapter, JSON_UNESCAPED_SLASHES),
             ]
         );
 

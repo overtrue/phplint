@@ -13,23 +13,20 @@ declare(strict_types=1);
 
 namespace Overtrue\PHPLint;
 
-use LogicException;
 use Psr\Cache\CacheItemInterface;
 use Psr\Cache\CacheItemPoolInterface;
 use Psr\Cache\InvalidArgumentException;
+
 use Symfony\Component\Cache\Adapter\AdapterInterface;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\TraceableAdapter;
 use Symfony\Component\Cache\PruneableInterface;
 use Symfony\Contracts\Cache\ItemInterface;
 
-use function class_exists;
 use function get_debug_type;
 use function is_readable;
 use function is_string;
 use function md5_file;
-use function sprintf;
-use function str_contains;
 use function str_replace;
 use function str_split;
 
@@ -44,35 +41,10 @@ final class Cache
     private int $hits = 0;
     private int $misses = 0;
 
-    public function __construct(string|object|null $cachePoolAdapter = null)
+    public function __construct(?AdapterInterface $cachePoolAdapter = null)
     {
-        if (null === $cachePoolAdapter) {
-            $adapter = new ArrayAdapter();
-        } elseif (is_string($cachePoolAdapter)) {
-            if (!str_contains($cachePoolAdapter, '\\')) {
-                // could be alias for standard Symfony Cache Adapters
-                $cachePoolAdapter = 'Symfony\\Component\\Cache\\Adapter\\' . $cachePoolAdapter . 'Adapter';
-            }
-            if (!class_exists($cachePoolAdapter, true)) {
-                throw new LogicException(sprintf('Unable to load class "%s"', $cachePoolAdapter));
-            }
-            $adapter = new $cachePoolAdapter();
-        } else {
-            $adapter = $cachePoolAdapter;
-        }
-
-        if (!$adapter instanceof AdapterInterface) {
-            throw new LogicException(
-                sprintf(
-                    'Invalid cache pool adapter. "%s" must implement %s.',
-                    $cachePoolAdapter,
-                    AdapterInterface::class
-                )
-            );
-        }
-
-        $this->adapter = $adapter;
-        $this->pool = $this->createCachePool($adapter);
+        $this->adapter = $cachePoolAdapter ?? new ArrayAdapter();
+        $this->pool = $this->createCachePool($this->adapter);
     }
 
     public function createCachePool(AdapterInterface $adapter): CacheItemPoolInterface

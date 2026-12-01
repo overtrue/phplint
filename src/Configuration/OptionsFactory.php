@@ -73,7 +73,7 @@ readonly class OptionsFactory implements Options
             OptionDefinition::JOBS => ['null', 'int', 'string'],
             OptionDefinition::CONFIGURATION => 'string',
             OptionDefinition::NO_CONFIGURATION => 'bool',
-            OptionDefinition::CACHE_ADAPTER => ['null', 'string'],
+            OptionDefinition::CACHE_ADAPTER => ['null', 'string', 'string[]'],
             OptionDefinition::CACHE => ['null', 'string'],
             OptionDefinition::CACHE_DIR => ['null', 'string'],
             OptionDefinition::CACHE_TTL => ['int', 'string'],
@@ -102,6 +102,8 @@ readonly class OptionsFactory implements Options
         $resolver->setNormalizer(OptionDefinition::JOBS, static fn (SymfonyOptions $options, $value) => (int) $value);
 
         $resolver->setNormalizer(OptionDefinition::OUTPUT_FORMAT, static fn (SymfonyOptions $options, $value) => (array) $value);
+
+        $resolver->setNormalizer(OptionDefinition::CACHE_ADAPTER, static fn (SymfonyOptions $options, $value) => (array) $value);
 
         $resolver->setNormalizer(OptionDefinition::CACHE_TTL, static fn (SymfonyOptions $options, $value) => (int) $value);
 
