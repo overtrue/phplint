@@ -155,7 +155,7 @@ final class ProfileManager extends AbstractManager implements
             $profileCommand = new ProfileCommand();
             $exitCode = $profileCommand($input, $output, $io, $this->whenProfiled, $application->getLogger(), $metadataCollection);
         } catch (Throwable $exception) {
-            $io->error("The Diagnose Manager has finished with following error:\n" . $exception->getMessage());
+            $io->error("The Profile Manager has finished with following error:\n" . $exception->getMessage());
             $exitCode = $exception->getCode() > 0 ? $exception->getCode() : 1;
         }
 
