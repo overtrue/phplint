@@ -28,6 +28,7 @@ use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidFactory;
 
 use Symfony\Component\Cache\Adapter\ApcuAdapter;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\NullAdapter;
 use Symfony\Component\Cache\Exception\CacheException;
 use Symfony\Component\Console\ConsoleEvents;
@@ -155,7 +156,11 @@ final class CacheManager extends AbstractManager implements
 
         if (!$withoutCache) {
             // Level 1 (L1) cache : local memory
-            $adapters[] = new ApcuAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime);
+            if (ApcuAdapter::isSupported()) {
+                $adapters[] = new ApcuAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime);
+            } else {
+                $adapters[] = (new ArrayAdapter(defaultLifetime: $defaultLifetime))->withSubNamespace($namespace);
+            }
 
             // Level 2 (L2) cache : other adapters less responsive than memory (the fastest)
             foreach ($adapterCandidates as $adapterCandidate) {
@@ -177,6 +182,7 @@ final class CacheManager extends AbstractManager implements
                 }
 
                 $adapters[] = match ($adapterCandidate) {
+                    'Array' => (new $cachePoolAdapter(defaultLifetime: $defaultLifetime))->withSubNamespace($namespace),
                     'Filesystem' => new $cachePoolAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime, directory: $cacheDir),
                     default => new $cachePoolAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime),
                 };

@@ -24,13 +24,8 @@ use Countable;
 use JsonSerializable;
 
 use function count;
-use function filter_var;
 use function get_debug_type;
 use function in_array;
-use function ini_get;
-
-use const FILTER_VALIDATE_BOOL;
-use const PHP_SAPI;
 
 /**
  * Base on Symfony Chain Adapter that differs by :
@@ -52,9 +47,9 @@ final class ChainAdapter extends SymfonyChainAdapter implements Countable, JsonS
         parent::__construct($adapters, $defaultLifetime);
 
         foreach ($adapters as $adapter) {
-            if ('cli' === PHP_SAPI && $adapter instanceof ApcuAdapter && !filter_var(ini_get('apc.enable_cli'), FILTER_VALIDATE_BOOL)) {
-                // replace putting APCu in the chain when the backend is disabled, by Array with short TTL to prevent stale local data
-                $adapter = new ArrayAdapter(defaultLifetime: $defaultLifetime);
+            if (ApcuAdapter::isSupported() && $adapter instanceof ArrayAdapter) {
+                // Array adapter is useless in such context, skip it
+                continue;
             }
 
             $type = get_debug_type($adapter);
