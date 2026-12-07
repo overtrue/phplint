@@ -10,13 +10,14 @@
 5. [Jobs](#jobs)
 6. [Cache](#cache)
 7. [Cache invalidation](#cache-ttl)
-8. [No caching](#no-caching)
-9. [Memory limit](#memory-limit)
-10. [JSON output](#json-output)
-11. [Junit output](#junit-output)
-12. [Checkstyle output](#checkstyle-output)
-13. [SARIF output](#sarif-output)
-14. [Exit Code](#exit-code)
+8. [Cache adapters](#cache-adapters)
+9. [No caching](#no-caching)
+10. [Memory limit](#memory-limit)
+11. [JSON output](#json-output)
+12. [Junit output](#junit-output)
+13. [Checkstyle output](#checkstyle-output)
+14. [SARIF output](#sarif-output)
+15. [Exit Code](#exit-code)
 
 The `phplint` command relies on a configuration file for loading settings. 
 If a configuration file is not specified through the `--configuration|-c` option, following file will be used : `.phplint.yml`. 
@@ -86,11 +87,20 @@ to limit cache life of files syntax checking results.
 > 
 > On previous versions, caching results were permanently stored.
 
+## Cache adapters
+
+The `cache-adapter` (`string`|`string[]` default `Filesystem`) setting was introduced on version 9.8.0 
+
+- accept multiple values since version 9.8.4
+
 ## No caching
 
 Use the `no-cache` (`bool` default `false`) setting (with `true`) if you want to ignore previous scan results.
 
 All files to analyse are lint again. That means checking may be slower than with an active cache.
+
+> [!WARNING]
+> This option is deprecated, use `cache-adapter` instead
 
 ## Memory limit
 
