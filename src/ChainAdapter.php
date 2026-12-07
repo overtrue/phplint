@@ -14,7 +14,6 @@ declare(strict_types=1);
 namespace Overtrue\PHPLint;
 
 use Symfony\Component\Cache\Adapter\AdapterInterface;
-use Symfony\Component\Cache\Adapter\ApcuAdapter;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\ChainAdapter as SymfonyChainAdapter;
 use Symfony\Component\Cache\Adapter\ProxyAdapter;
@@ -24,8 +23,14 @@ use Countable;
 use JsonSerializable;
 
 use function count;
+use function extension_loaded;
+use function filter_var;
 use function get_debug_type;
 use function in_array;
+use function ini_get;
+
+use const FILTER_VALIDATE_BOOL;
+use const PHP_SAPI;
 
 /**
  * Base on Symfony Chain Adapter that differs by :
@@ -47,7 +52,7 @@ final class ChainAdapter extends SymfonyChainAdapter implements Countable, JsonS
         parent::__construct($adapters, $defaultLifetime);
 
         foreach ($adapters as $adapter) {
-            if (ApcuAdapter::isSupported() && $adapter instanceof ArrayAdapter) {
+            if (self::isApcuSupported() && $adapter instanceof ArrayAdapter) {
                 // Array adapter is useless in such context, skip it
                 continue;
             }
@@ -91,5 +96,10 @@ final class ChainAdapter extends SymfonyChainAdapter implements Countable, JsonS
         }
 
         return $this;
+    }
+
+    public static function isApcuSupported(): bool
+    {
+        return ('cli' === PHP_SAPI && extension_loaded('apcu') && filter_var(ini_get('apc.enable_cli'), FILTER_VALIDATE_BOOL));
     }
 }

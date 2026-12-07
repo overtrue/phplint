@@ -157,7 +157,7 @@ final class CacheManager extends AbstractManager implements
 
         if (!$withoutCache) {
             // Level 1 (L1) cache : local memory
-            if (ApcuAdapter::isSupported()) {
+            if (ChainAdapter::isApcuSupported()) {
                 $adapters[] = new ApcuAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime);
             } else {
                 $adapters[] = (new ArrayAdapter(defaultLifetime: $defaultLifetime))->withSubNamespace($namespace);
