@@ -24,6 +24,7 @@ use Overtrue\PHPLint\Metadata\ConfigurationSettings;
 use Overtrue\PHPLint\Metadata\MetadataCollection;
 
 use Psr\Cache\InvalidArgumentException;
+
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidFactory;
 
@@ -136,7 +137,7 @@ final class CacheManager extends AbstractManager implements
 
         $adapters = [];
 
-        if ($withoutCache || in_array('never', (array) $adapterCandidates)) {
+        if ($withoutCache || empty($adapterCandidates) || in_array('never', (array) $adapterCandidates)) {
             $withoutCache = true;
             $adapters[] = new NullAdapter();
         }
