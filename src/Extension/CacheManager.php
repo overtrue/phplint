@@ -28,8 +28,6 @@ use Psr\Cache\InvalidArgumentException;
 use Ramsey\Uuid\Uuid;
 use Ramsey\Uuid\UuidFactory;
 
-use Symfony\Component\Cache\Adapter\ApcuAdapter;
-use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\Adapter\NullAdapter;
 use Symfony\Component\Cache\Exception\CacheException;
 use Symfony\Component\Console\ConsoleEvents;
@@ -39,15 +37,10 @@ use Symfony\Component\Console\Input\InputDefinition;
 use Symfony\Component\Console\Input\InputOption;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 
-use LogicException;
-
-use function in_array;
 use function intval;
 use function json_decode;
 use function json_encode;
 use function sprintf;
-use function trim;
-use function ucfirst;
 
 use const JSON_UNESCAPED_SLASHES;
 
@@ -130,17 +123,9 @@ final class CacheManager extends AbstractManager implements
         $metadata = $this->metadataCollection->getMetadata(ConfigurationSettings::class);
         $settings = json_decode($metadata->describe('value'), true);
 
-        $withoutCache = $settings[OptionDefinition::NO_CACHE];
         $defaultLifetime = intval($settings[OptionDefinition::CACHE_TTL]);
         $cacheDir = $settings[OptionDefinition::CACHE_DIR];
-        $adapterCandidates = $settings[OptionDefinition::CACHE_ADAPTER];
-
-        $adapters = [];
-
-        if ($withoutCache || empty($adapterCandidates) || in_array('never', (array) $adapterCandidates)) {
-            $withoutCache = true;
-            $adapters[] = new NullAdapter();
-        }
+        $adapterCandidates = $settings[OptionDefinition::NO_CACHE] ? [] : (array) $settings[OptionDefinition::CACHE_ADAPTER];
 
         $application = $event->getCommand()->getApplication();
 
@@ -155,42 +140,8 @@ final class CacheManager extends AbstractManager implements
             $namespace = '';
         }
 
-        if (!$withoutCache) {
-            // Level 1 (L1) cache : local memory
-            if (ChainAdapter::isApcuSupported()) {
-                $adapters[] = new ApcuAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime);
-            } else {
-                $adapters[] = (new ArrayAdapter(defaultLifetime: $defaultLifetime))->withSubNamespace($namespace);
-            }
-
-            // Level 2 (L2) cache : other adapters less responsive than memory (the fastest)
-            foreach ($adapterCandidates as $adapterCandidate) {
-                if (str_contains($adapterCandidate, '\\')) {
-                    // should be a user class adapter
-                    $cachePoolAdapter = $adapterCandidate;
-                    if (!class_exists($cachePoolAdapter, true)) {
-                        throw new LogicException(sprintf('Unable to load class "%s"', $cachePoolAdapter));
-                    }
-                    $adapters[] = new $cachePoolAdapter($defaultLifetime);
-                    continue;
-                }
-
-                $adapterCandidate = ucfirst(trim($adapterCandidate));
-                // should be alias for standard Symfony Cache Adapters
-                $cachePoolAdapter = 'Symfony\\Component\\Cache\\Adapter\\' . $adapterCandidate . 'Adapter';
-                if (!class_exists($cachePoolAdapter, true)) {
-                    throw new LogicException(sprintf('Unable to load class "%s"', $cachePoolAdapter));
-                }
-
-                $adapters[] = match ($adapterCandidate) {
-                    'Array' => (new $cachePoolAdapter(defaultLifetime: $defaultLifetime))->withSubNamespace($namespace),
-                    'Filesystem' => new $cachePoolAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime, directory: $cacheDir),
-                    default => new $cachePoolAdapter(namespace: $namespace, defaultLifetime: $defaultLifetime),
-                };
-            }
-        }
         // @link https://symfony.com/doc/current/cache.html#creating-a-cache-chain
-        $chainAdapter = (new ChainAdapter($adapters, $defaultLifetime))->withSubNamespace($namespace);
+        $chainAdapter = (new ChainAdapter($adapterCandidates, $namespace, $defaultLifetime, $cacheDir))->withSubNamespace($namespace);
         self::$cache = new Cache($chainAdapter);
 
         $message = sprintf(

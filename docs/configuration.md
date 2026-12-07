@@ -89,9 +89,31 @@ to limit cache life of files syntax checking results.
 
 ## Cache adapters
 
-The `cache-adapter` (`string`|`string[]` default `Filesystem`) setting was introduced on version 9.8.0 
+The `cache-adapter` (`null`|`boolean`|`string`|`string[]` default `Filesystem`) setting was introduced on version 9.8.4 
 
 - accept multiple values since version 9.8.4
+- accept boolean value since version 9.8.5
+
+Following adapters are accepted (under condition) : 
+
+- `apcu` adapter on CLI (if extension is loaded and `apc.enable_cli` directive is `On`)
+- `array` adapter is automatically used as fallback if `apcu` cannot be used
+
+| Keyword | Cache Adapter used | Since version |
+|:----------------|:---------------------------------|:--------------|
+| `true`     | [Array][array-adapter]| 9.8.5     |
+| `null`     | Null| 9.8.5     |
+| `false`     | Null| 9.8.5     |
+| `never`     | Null| 9.8.4     |
+| `apcu`     | [APCu][apcu-adapter] | 9.8.4     |
+| `array`     | [Array][array-adapter] | 9.8.4     |
+| user class FQCN | [Proxy][proxy-adapter] | 9.8.4     |
+| `filesystem` | [Filesystem][filesystem-adapter] | 9.8.0     |
+
+[apcu-adapter]: https://symfony.com/doc/current/cache/adapters/apcu_adapter.html
+[array-adapter]: https://symfony.com/doc/current/cache/adapters/array_cache_adapter.html
+[filesystem-adapter]: https://symfony.com/doc/current/components/cache/adapters/filesystem_adapter.html
+[proxy-adapter]: https://symfony.com/doc/current/cache/adapters/proxy_adapter.html
 
 ## No caching
 

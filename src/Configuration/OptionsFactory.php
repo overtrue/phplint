@@ -14,11 +14,14 @@ declare(strict_types=1);
 namespace Overtrue\PHPLint\Configuration;
 
 use Overtrue\PHPLint\Output\ConsoleOutput;
+
 use Symfony\Component\OptionsResolver\Options as SymfonyOptions;
 use Symfony\Component\OptionsResolver\OptionsResolver;
 
 use function array_keys;
+use function in_array;
 use function intval;
+use function is_array;
 
 /**
  * @author Laurent Laville
@@ -73,7 +76,7 @@ readonly class OptionsFactory implements Options
             OptionDefinition::JOBS => ['null', 'int', 'string'],
             OptionDefinition::CONFIGURATION => 'string',
             OptionDefinition::NO_CONFIGURATION => 'bool',
-            OptionDefinition::CACHE_ADAPTER => ['null', 'string', 'string[]'],
+            OptionDefinition::CACHE_ADAPTER => [],
             OptionDefinition::CACHE => ['null', 'string'],
             OptionDefinition::CACHE_DIR => ['null', 'string'],
             OptionDefinition::CACHE_TTL => ['int', 'string'],
@@ -103,7 +106,16 @@ readonly class OptionsFactory implements Options
 
         $resolver->setNormalizer(OptionDefinition::OUTPUT_FORMAT, static fn (SymfonyOptions $options, $value) => (array) $value);
 
-        $resolver->setNormalizer(OptionDefinition::CACHE_ADAPTER, static fn (SymfonyOptions $options, $value) => (array) $value);
+        $resolver->setNormalizer(OptionDefinition::CACHE_ADAPTER, static function (SymfonyOptions $options, $value) {
+            if (true === $value) {
+                return ['array'];
+            }
+
+            if (false === $value || null === $value || is_array($value) && in_array($value[0], [null, 'never'])) {
+                return ['null'];
+            }
+            return (array) $value;
+        });
 
         $resolver->setNormalizer(OptionDefinition::CACHE_TTL, static fn (SymfonyOptions $options, $value) => (int) $value);
 

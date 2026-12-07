@@ -62,6 +62,10 @@ final class YamlConfigTest extends TestCase
             'output to JSON format on Stdout' => [['--configuration' => $baseConfDir . 'log-json.yaml'], __CLASS__ . '::expectedJsonOutputFormat'],
             'output to XML format on File' => [['--configuration' => $baseConfDir . 'log-junit.yaml'], __CLASS__ . '::expectedXmlOutputFormat'],
             'with external readable configuration' => [['path' => '../../examples', '--configuration' => $baseConfDir . 'custom.yaml'], __CLASS__ . '::expectedExternalConfigReadable'],
+            'cache adapter (null definition)' => [['--configuration' => $baseConfDir . 'cache-adapter-null-definition.yaml'], __CLASS__ . '::expectedNullCacheAdapter'],
+            'cache adapter (null value)' => [['--configuration' => $baseConfDir . 'cache-adapter-null-value.yaml'], __CLASS__ . '::expectedNullCacheAdapter'],
+            'cache adapter (null string value)' => [['--configuration' => $baseConfDir . 'cache-adapter-null-string-value.yaml'], __CLASS__ . '::expectedNullCacheAdapter'],
+            'cache adapter (never value)' => [['--configuration' => $baseConfDir . 'cache-adapter-never-value.yaml'], __CLASS__ . '::expectedNullCacheAdapter'],
         ];
     }
 
@@ -104,6 +108,13 @@ final class YamlConfigTest extends TestCase
     {
         // expected command line and yaml file arguments/options combination (see 'custom.yaml' contents)
         return self::getExpectedValues($resolver);
+    }
+
+    protected static function expectedNullCacheAdapter(Resolver $resolver): array
+    {
+        $expected = self::getExpectedValues($resolver);
+        $expected['cache-adapter'] = ['null'];
+        return $expected;
     }
 
     protected static function getExpectedValues(Resolver $resolver): array

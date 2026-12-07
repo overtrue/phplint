@@ -16,7 +16,7 @@ The Cache Manager provides three extra options for the `lint` command :
 > Since version 9.8.4, it may accept also an array of string 
 
 > [!TIP]
-> If you specify `never` value, the PHPLint Cache class will use the `null` adapter of the the [Symfony Cache Component][symfony/cache], 
+> If you specify `never` value, the PHPLint Cache class will use the `null` adapter of the [Symfony Cache Component][symfony/cache], 
 > even if there are other adapters declared.
 
 - `cache-dir` -- Change default directory (`./.phplint.cache/`), if you used the [Filesystem Adapter][filesystem-adapter].
@@ -56,6 +56,10 @@ When APCu is support in your platform, the cache level 1 (L1) : local memory (wi
 Proxy and Filesystem adapters are the cache level 2 (L2)
 
 ## Adapters
+
+### Null
+
+This adapter is used as cache level 0 (L0) : none cache.
 
 ### [APCu][apcu-adapter]
 
