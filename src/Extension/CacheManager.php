@@ -136,7 +136,7 @@ final class CacheManager extends AbstractManager implements
 
         $adapters = [];
 
-        if (!$withoutCache && in_array('never', $adapterCandidates)) {
+        if ($withoutCache || in_array('never', (array) $adapterCandidates)) {
             $withoutCache = true;
             $adapters[] = new NullAdapter();
         }
