@@ -97,7 +97,6 @@ final class CacheManager extends AbstractManager implements
                 InputOption::VALUE_REQUIRED,
                 'Limit cached data for a period of time'
                 . ' (<info>>0: time to live in seconds</info>)',
-                OptionDefinition::DEFAULT_CACHE_TTL
             ),
             new InputOption(
                 OptionDefinition::NO_CACHE,
@@ -158,10 +157,6 @@ final class CacheManager extends AbstractManager implements
                 'adapters' => json_encode($chainAdapter, JSON_UNESCAPED_SLASHES),
             ]
         );
-
-        if ($defaultLifetime < OptionDefinition::DEFAULT_CACHE_TTL) {
-            self::$cache->clear();
-        }
     }
 
     public function afterExecute(AfterCheckingEvent $event): void
