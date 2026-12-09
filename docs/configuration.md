@@ -9,7 +9,7 @@
 4. [Show Warnings](#show-warnings)
 5. [Jobs](#jobs)
 6. [Cache](#cache)
-7. [Cache invalidation](#cache-ttl)
+7. [Cache invalidation](#cache-invalidation)
 8. [Cache adapters](#cache-adapters)
 9. [No caching](#no-caching)
 10. [Memory limit](#memory-limit)
@@ -80,8 +80,9 @@ The `cache-dir` (`string` default `.phplint.cache`) setting identify the local d
 
 ## Cache invalidation
 
-The `cache-ttl` (`int`|`string` default `3600` seconds => 1 hour) setting was introduced on version 9.6
-to limit cache life of files syntax checking results.
+The `cache-ttl` setting was introduced in version 9.6. With the filesystem adapter, it sets the lifetime
+of a cached lint result in seconds (default `3600`). Set `cache-ttl: 0` to keep results without a time limit.
+PHPLint uses the file contents to identify a cached result. To disable caching, set `cache-adapter: never`.
 
 > [!CAUTION]
 > 
