@@ -16,8 +16,12 @@ namespace Overtrue\PHPLint\Tests\EndToEnd;
 use Overtrue\PHPLint\Command\InvokableCommand;
 use Overtrue\PHPLint\Command\LintCommand;
 use Overtrue\PHPLint\Configuration\OptionDefinition;
+use Overtrue\PHPLint\Environment\EnvConfig;
+use Overtrue\PHPLint\Runtime\ConsoleApplicationRunner;
 use Overtrue\PHPLint\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Psr\Log\NullLogger;
+use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Tester\CommandTester;
 
 use function dirname;
@@ -80,5 +84,22 @@ final class LintCommandTest extends TestCase
             1,
             $this->invokableCommand->getCode()->getResults()->getErrors()
         );
+    }
+
+    public function testNoCacheFromConfigurationFile(): void
+    {
+        $input = new ArrayInput([
+            'command' => 'lint',
+            '--configuration' => dirname(__DIR__) . '/Configuration/custom.yaml',
+            '--cache-adapter' => 'array',
+            'path' => [__FILE__],
+        ]);
+
+        $runner = new ConsoleApplicationRunner(new NullLogger(), new EnvConfig(), $input);
+        $application = $runner->getApplication();
+        $application->setAutoExit(false);
+
+        $this->assertSame(0, $runner->run());
+        $this->assertFalse($application->getCache()->hasItem(__FILE__));
     }
 }

@@ -322,6 +322,13 @@ final class Application extends BaseApplication implements
             if (null === $value) {
                 continue;
             }
+            if (false === $value) {
+                $option = $command->getDefinition()->getOption($key);
+                if (!$option->acceptValue() && !$option->isNegatable()) {
+                    // An absent switch must preserve the value from the configuration file.
+                    continue;
+                }
+            }
             if (in_array(
                 $key,
                 [OptionDefinition::CONFIGURATION, OptionDefinition::NO_CONFIGURATION]
