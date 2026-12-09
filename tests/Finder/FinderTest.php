@@ -25,6 +25,8 @@ use function dirname;
 use function iterator_to_array;
 use function str_replace;
 
+use const DIRECTORY_SEPARATOR;
+
 /**
  * @author Laurent Laville
  * @since Release 9.0.0
@@ -82,7 +84,10 @@ final class FinderTest extends TestCase
     private function getRelativePathFiles(Iterator $iterator, string $basePath): array
     {
         return array_map(
-            static fn (string $filename) => str_replace($basePath . '/', '', $filename),
+            static function (string $filename) use ($basePath): string {
+                $relativePath = str_replace($basePath . DIRECTORY_SEPARATOR, '', $filename);
+                return str_replace(DIRECTORY_SEPARATOR, '/', $relativePath);
+            },
             array_keys(iterator_to_array($iterator))
         );
     }
