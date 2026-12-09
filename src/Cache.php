@@ -30,6 +30,8 @@ use function md5_file;
 use function str_replace;
 use function str_split;
 
+use const PHP_VERSION_ID;
+
 /**
  * @author Overtrue
  * @author Laurent Laville (code-rewrites since v9.0)
@@ -129,7 +131,7 @@ final class Cache
     {
         $fingerprint ??= $this->getFingerprint($filename);
         if (null !== $fingerprint) {
-            return $fingerprint;
+            return PHP_VERSION_ID . '.' . $fingerprint;
         }
 
         return str_replace(str_split(ItemInterface::RESERVED_CHARACTERS), '_', $filename);

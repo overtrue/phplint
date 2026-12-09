@@ -18,6 +18,7 @@ use Generator;
 use Overtrue\PHPLint\Cache;
 use Overtrue\PHPLint\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
+use Symfony\Component\Cache\Adapter\ArrayAdapter;
 use Symfony\Component\Cache\CacheItem;
 
 use function dirname;
@@ -25,6 +26,8 @@ use function is_readable;
 use function md5_file;
 use function sha1_file;
 use function str_replace;
+
+use const PHP_VERSION_ID;
 
 /**
  * @author Laurent Laville
@@ -108,6 +111,20 @@ final class CacheTest extends TestCase
         $this->assertTrue(self::$cache->isHit(__FILE__));
     }
 
+    public function testCacheMissForEntriesFromAnUnknownOrDifferentPhpVersion(): void
+    {
+        $adapter = new ArrayAdapter();
+        $cache = new Cache($adapter);
+        $fingerprint = md5_file(__FILE__);
+        foreach ([$fingerprint, (PHP_VERSION_ID + 1) . '.' . $fingerprint] as $key) {
+            $item = $adapter->getItem($key);
+            $item->set($fingerprint);
+            $adapter->save($item);
+        }
+
+        $this->assertFalse($cache->isHit(__FILE__));
+    }
+
     public function testCacheMiss(): void
     {
         $this->assertFalse(self::$cache->isHit(dirname(__DIR__) . '/EndToEnd/LintCommandTest.php'));
@@ -164,7 +181,7 @@ final class CacheTest extends TestCase
     {
         foreach ($values as $filename => $processor) {
             if (is_readable($filename)) {
-                $key = md5_file($filename);
+                $key = PHP_VERSION_ID . '.' . md5_file($filename);
             } else {
                 $key = str_replace('/', '_', $filename);
             }
