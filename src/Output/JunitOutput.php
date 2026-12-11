@@ -92,7 +92,8 @@ final class JunitOutput extends StreamOutput implements OutputInterface
         $testCase->setAttribute('failures', '0');
 
         foreach ($failures as $errorName => $value) {
-            $error = $testCase->ownerDocument->createElement('error', $errorName);
+            $error = $document->createElement('error');
+            $error->appendChild($document->createTextNode($errorName));
             $testCase->appendChild($error);
             $error->setAttribute('type', 'Error');
             $error->setAttribute('message', $value['error']);

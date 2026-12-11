@@ -13,10 +13,12 @@ declare(strict_types=1);
 
 namespace Overtrue\PHPLint\Tests\Output;
 
+use DOMDocument;
 use Overtrue\PHPLint\Cache;
 use Overtrue\PHPLint\Environment\EnvConfigInterface;
 use Overtrue\PHPLint\Finder;
 use Overtrue\PHPLint\Linter;
+use Overtrue\PHPLint\Metadata\LinterOutput as LinterResults;
 use Overtrue\PHPLint\Metadata\MetadataCollection;
 use Overtrue\PHPLint\Output\JunitOutput;
 use Overtrue\PHPLint\Output\LinterOutput;
@@ -24,6 +26,7 @@ use Overtrue\PHPLint\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\Cache\Adapter\NullAdapter;
 use Symfony\Component\Console\Output\OutputInterface;
+use Symfony\Component\Finder\Finder as SymfonyFinder;
 use Throwable;
 
 use function fopen;
@@ -77,5 +80,19 @@ final class OutputTest extends TestCase
 
         $this->assertStringContainsString('syntax_error.php</error>', $xml);
         $this->assertStringContainsString('syntax_warning.php</error>', $xml);
+    }
+
+    public function testJunitErrorPreservesAmpersandsInFileNames(): void
+    {
+        $file = 'R&D/report.php';
+        $results = new LinterResults(['errors' => [$file => ['error' => 'syntax error']]], new SymfonyFinder());
+        $stream = fopen('php://memory', 'w+');
+        $output = new JunitOutput($stream);
+        $output->format($this->linterOutput, new MetadataCollection($results), $this->envConfig);
+
+        rewind($stream);
+        $document = new DOMDocument();
+        $document->loadXML(stream_get_contents($stream));
+        $this->assertSame($file, $document->getElementsByTagName('error')->item(0)->textContent);
     }
 }
