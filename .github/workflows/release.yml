@@ -47,6 +47,7 @@ permissions:
 
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ${{ matrix.os }}
 
     strategy:
@@ -62,11 +63,13 @@ jobs:
     steps:
       -   # https://github.com/actions/checkout
         name: Checkout
-        uses: actions/checkout@v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
       -   # https://github.com/shivammathur/setup-php
         name: Setup PHP runtime
-        uses: shivammathur/setup-php@2.40.0
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with:
           php-version: ${{ matrix.php }}
           coverage: "none"
@@ -74,7 +77,7 @@ jobs:
 
       -   # https://github.com/ramsey/composer-install
         name: Install Composer dependencies
-        uses: ramsey/composer-install@4.0.0
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
         with:
           composer-options: ${{ inputs.composer-options }}
 
@@ -103,7 +106,7 @@ jobs:
       -   # https://github.com/softprops/action-gh-release
         name: Create Release
         if: inputs.tag-name != ''
-        uses: softprops/action-gh-release@v3.0.5
+        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:  # https://github.com/softprops/action-gh-release#-customizing
           prerelease: false
           draft: false
