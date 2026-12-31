@@ -20,8 +20,9 @@ use Symfony\Component\Console\Output\OutputInterface;
 use Symfony\Component\Finder\SplFileInfo;
 use Symfony\Component\Process\Process;
 
-use function array_filter;
+use function preg_grep;
 use function preg_match;
+use function preg_quote;
 use function preg_split;
 use function str_contains;
 
@@ -101,7 +102,7 @@ final class LintProcess extends Process
 
         $messages = preg_split('/\n/', $this->getOutput(), -1, PREG_SPLIT_NO_EMPTY);
 
-        $filtered = array_filter($messages, static fn ($message) => str_contains($message, $filename));
+        $filtered = $this->filterMessagesByFile($messages, $fileInfo->getPathname());
 
         $output = [$filename => ['hasError' => false, 'hasWarning' => false, 'message' => '']];
 
@@ -168,5 +169,18 @@ final class LintProcess extends Process
             return $this->helper->isTerminated($this->output, $this);
         }
         return parent::isTerminated();
+    }
+
+    /**
+     * Keeps the messages that end with the path of the file.
+     * One process can lint several files, and `data.php` contains `a.php`.
+     */
+    private function filterMessagesByFile(array $messages, string $path): array
+    {
+        $pattern = '/(?: in |^Errors parsing |^No syntax errors detected in |^Could not open input file: )'
+            . preg_quote($path, '/')
+            . '(?: on line \d+)?\s*$/';
+
+        return preg_grep($pattern, $messages);
     }
 }
