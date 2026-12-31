@@ -16,6 +16,8 @@ namespace Overtrue\PHPLint\Tests\Cache;
 use Closure;
 use Generator;
 use Overtrue\PHPLint\Cache;
+use Overtrue\PHPLint\Finder;
+use Overtrue\PHPLint\Linter;
 use Overtrue\PHPLint\Tests\TestCase;
 use PHPUnit\Framework\Attributes\CoversClass;
 use Symfony\Component\Cache\Adapter\ArrayAdapter;
@@ -98,6 +100,17 @@ final class CacheTest extends TestCase
 
         $this->assertTrue($saved);
         $this->assertEquals($fingerprint, self::$cache->getItem($filename)->get());
+    }
+
+    public function testWarningIsReportedAfterRunWithoutWarningOption(): void
+    {
+        $cache = new Cache();
+        $finder = new Finder(paths: [dirname(__DIR__) . '/fixtures/syntax_warning.php'], fileExtensions: ['php']);
+
+        (new Linter(cache: $cache))->lintFiles($finder->getFiles());
+        $results = (new Linter(cache: $cache, showWarning: true))->lintFiles($finder->getFiles());
+
+        $this->assertCount(1, $results->getWarnings());
     }
 
     public function testClearPool(): void

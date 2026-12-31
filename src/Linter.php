@@ -303,9 +303,12 @@ final class Linter implements LoggerAwareInterface, Countable
         } else {
             $status = 'ok';
 
-            $item = $this->cache->getItem($filename);
-            $item->set(md5_file($filename));
-            $this->cache->saveItem($item);
+            // a file with a warning is not cached, so that a later run with `--warning` still reports it
+            if (!$item->hasSyntaxWarning()) {
+                $item = $this->cache->getItem($filename);
+                $item->set(md5_file($filename));
+                $this->cache->saveItem($item);
+            }
         }
 
         if ($status !== 'ok') {
